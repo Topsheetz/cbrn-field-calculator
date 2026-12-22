@@ -240,7 +240,7 @@ It is showing the page as a document, with scripts turned off, so tabs and calcu
 <header class="top">
   <h1>CBRN Defence Field Calculator</h1>
   <p>CAF B-GJ-005-311 doctrine and Transport Canada ERG 2024. Commander’s and Trg O’s judgement governs.</p>
-  <p style="font-size:12px;opacity:.7;margin-top:-6px">Standalone version 1.3 · built 2026-11-28 · data stays on this device</p>
+  <p style="font-size:12px;opacity:.7;margin-top:-6px">Standalone version 1.4 · built 2026-12-21 · data stays on this device</p>
   <div class="hdr-row"><div class="mode" role="group" aria-label="Tool group">
     <button type="button" data-grp="trg" aria-pressed="true">Exercise / Trg</button>
     <button type="button" data-grp="ops" aria-pressed="false">Operational</button>
@@ -1014,7 +1014,7 @@ Tables in FP-020 Annex B assume heat-acclimated, fully hydrated personnel; maxim
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-const num=(id,d=0)=>{const v=parseFloat($(id).value);return isFinite(v)?v:d;};
+const num=(id,d=0)=>{const e=$(id);if(!e)return d;const v=parseFloat(e.value);return isFinite(v)?v:d;};
 const store={get(k,d){try{const v=localStorage.getItem("cbrncalc:"+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem("cbrncalc:"+k,JSON.stringify(v));}catch(e){}}};
 
 /* ---------- References ---------- */
@@ -1083,7 +1083,7 @@ function pend(out,miss){out.innerHTML=`<div class="readout pending"><div class="
 /* ---------- Tabs ---------- */
 const tabs=[...document.querySelectorAll('nav.tabs button')];
 const modes=[...document.querySelectorAll('.mode button')];
-const lastTab=store.get('lastTab',{trg:'t-sumtrg',ops:'t-sumops'});
+
 const secBtns=[...document.querySelectorAll('nav.secs button')];let curSec='sum';
 function setGroup(g,sec){document.body.dataset.grp=g;modes.forEach(m=>m.setAttribute('aria-pressed',m.dataset.grp===g));
   if(g==='ops'){if(sec)curSec=sec;secBtns.forEach(b=>b.setAttribute('aria-pressed',b.dataset.sec===curSec));const inSec=tabs.filter(b=>b.dataset.grp!=='trg'&&b.dataset.sec===curSec);tabs.forEach(b=>b.hidden=!inSec.includes(b));document.querySelector('nav.tabs').classList.toggle('single',inSec.length<2);}
@@ -1091,7 +1091,7 @@ function setGroup(g,sec){document.body.dataset.grp=g;modes.forEach(m=>m.setAttri
 secBtns.forEach(b=>b.addEventListener('click',()=>{navReveal(b);const t=tabs.find(x=>x.dataset.sec===b.dataset.sec&&x.dataset.grp!=='trg'&&x.id===(lastSecTab[b.dataset.sec]||''))||tabs.find(x=>x.dataset.sec===b.dataset.sec&&x.dataset.grp!=='trg');document.body.dataset.grp='ops';showTab(t);window.scrollTo({top:0});}));
 const lastSecTab={};
 function showTab(btn,focus){if(btn.dataset.grp!=='all')setGroup(btn.dataset.grp,btn.dataset.sec);else if(document.body.dataset.grp==='ops')setGroup('ops','refs');else setGroup(document.body.dataset.grp||'trg');if(btn.dataset.sec)lastSecTab[btn.dataset.sec]=btn.id;tabs.forEach(b=>{const on=b===btn;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$(b.getAttribute('aria-controls')).classList.toggle('active',on);});
-  if(btn.dataset.grp!=='all'){lastTab[btn.dataset.grp]=btn.id;store.set('lastTab',lastTab);}if(focus)btn.focus();navReveal(btn);const h='#'+btn.id.replace('t-','');if(location.hash!==h){try{history.replaceState(null,'',h);}catch(e){}}}
+  if(focus)btn.focus();navReveal(btn);const h='#'+btn.id.replace('t-','');if(location.hash!==h){try{history.replaceState(null,'',h);}catch(e){}}}
 function navReveal(el){const n=el&&el.parentElement;if(!n||el.hidden)return;const l=el.offsetLeft-n.offsetLeft,r=l+el.offsetWidth;if(l<n.scrollLeft)n.scrollLeft=Math.max(0,l-18);else if(r>n.scrollLeft+n.clientWidth)n.scrollLeft=r-n.clientWidth+18;}
 tabs.forEach(b=>{b.addEventListener('click',()=>showTab(b));b.addEventListener('keydown',e=>{const vis=tabs.filter(x=>!x.hidden),i=vis.indexOf(b);
   if(e.key==='ArrowRight')showTab(vis[(i+1)%vis.length],true);if(e.key==='ArrowLeft')showTab(vis[(i-1+vis.length)%vis.length],true);});});
@@ -1123,7 +1123,7 @@ const csChecks=[
 ];
 const csState={};
 $('cs-check').innerHTML=csChecks.map((c,i)=>`<li><label><input type="checkbox" data-i="${i}" ${csState[i]?'checked':''}><span>${c}</span></label></li>`).join('');
-$('cs-check').addEventListener('change',e=>{if(e.target.dataset.i!=null){csState[e.target.dataset.i]=e.target.checked;store.set('cschk',csState);csProg();}});
+$('cs-check').addEventListener('change',e=>{if(e.target.dataset.i!=null){csState[e.target.dataset.i]=e.target.checked;csProg();}});
 function csProg(){const n=Object.values(csState).filter(Boolean).length;$('cs-prog').textContent=`${n} of ${csChecks.length} confirmed`+(n===csChecks.length?' — cleared to charge':'');}
 function fmt(n,d=2){return (Math.round(n*10**d)/10**d).toLocaleString('en-CA');}
 let CSCOLS=Object.assign({4:false},store.get('cscols',{}));
@@ -1325,7 +1325,7 @@ function bindEnv(p){
   box.addEventListener('input',e=>{const n=e.target.name,id=e.target.id;
     if(n===p+'-ds')env.ds=e.target.value; else if(n===p+'-wk')env.wk=e.target.value;
     else if(id===p+'-t')env.t=parseFloat(e.target.value); else if(id===p+'-rh')env.rh=parseFloat(e.target.value);
-    store.set('env',env);syncEnv();calcAll();});
+    syncEnv();calcAll();});
 }
 function syncEnv(){['wr','h2o'].forEach(p=>{
   document.querySelectorAll(`input[name="${p}-ds"]`).forEach(r=>r.checked=r.value===env.ds);
@@ -1541,7 +1541,7 @@ $('wx-geo').addEventListener('click',()=>{const m=$('wx-geo-msg');
     ()=>{m.textContent='Location was blocked or unavailable — enter coordinates.';},{timeout:10000});}catch(e){m.textContent='Location isn’t available here — enter coordinates.';}});
 $('wx-to-wr').addEventListener('click',()=>{const t=wnum('t'),rh=wnum('rh');const m=$('wx-copy-msg');
   if(t==null||rh==null){m.textContent='Enter temperature and RH first.';return;}
-  env.t=t;env.rh=rh;store.set('env',env);syncEnv();calcAll();m.textContent=`Work / rest and Hydration now use ${t} °C, ${rh}% RH.`;});
+  env.t=t;env.rh=rh;syncEnv();calcAll();m.textContent=`Work / rest and Hydration now use ${t} °C, ${rh}% RH.`;});
 const GRADN={inv:'Inversion (stable)',neu:'Neutral',lap:'Lapse (unstable)'};
 function pad3(n){return String(Math.round(n)).padStart(3,'0');}
 function wxBlock(){const dw=(wnum('from',0)+180)%360,s=wnum('spd',0);
@@ -2001,7 +2001,7 @@ function calcSpread(){
   out.innerHTML=w+refBlock(it);
 }
 $('iso-type').addEventListener('change',isoSub);
-document.querySelectorAll('input[name="iso-tod"]').forEach(r=>r.addEventListener('change',()=>{isoCond.tod=r.value;store.set('isoCond',isoCond);calcISO();}));
+document.querySelectorAll('input[name="iso-tod"]').forEach(r=>r.addEventListener('change',()=>{isoCond.tod=r.value;calcISO();}));
 $('iso-wd').addEventListener('input',e=>{wx.from=e.target.value;store.set('wx',wx);const w=$('iso-wind');if(w)w.value=wx.from;calcISO();});
 $('iso-townsel').addEventListener('change',e=>{const w=$('wx-townsel');w.value=e.target.value;w.dispatchEvent(new Event('change'));$('iso-otherbox').hidden=e.target.value!=='__other';if(e.target.value==='__other')$('iso-town').focus();isoCondSync();});
 $('iso-town').addEventListener('input',e=>{const w=$('wx-town');w.value=e.target.value;w.dispatchEvent(new Event('input',{bubbles:true}));isoCondSync();});
@@ -2914,7 +2914,7 @@ const li=a=>a.map(x=>`<li>${optE(x)}</li>`).join('');
 function impSetMsg(src,html){IMPEND[src]=Object.assign(IMPEND[src]||{},{html});const el=document.querySelector(`[data-imprep="${src}"]`);if(el)el.innerHTML=html;}
 async function runImport(src,file){CUROPEN.add(src);impSetMsg(src,`<div class="note">Reading ${optE(file.name)}\u2026</div>`);
   let pages;try{pages=await readPages(file,(n,N)=>{if(n%10===0||n===N)impSetMsg(src,`<div class="note">Reading ${optE(file.name)} \u2014 page ${n} of ${N}\u2026</div>`);});}
-  catch(e){impSetMsg(src,`<div class="flag">Could not read the file${/import|fetch|module/i.test(String(e))?' \u2014 the PDF reader could not be loaded (it needs a network connection the first time)':''}. Try a text (.txt) copy, or use \u201cRequest an app update\u201d.</div>`);return;}
+  catch(e){impSetMsg(src,`<div class="flag">Could not read the file${/import|fetch|module/i.test(String(e))?' \u2014 the embedded PDF reader ('+PDFJS_V+') could not be loaded':''}. Try a text (.txt) copy, or use \u201cRequest an app update\u201d.</div>`);return;}
   if(src==='erg')ergReport(file,pages);else docReport(src,file,pages);}
 function ergReport(file,pages){const d=IMP.parseERG(pages,{t1:ERG1});const v=IMP.validateERG(d);
   const data={edition:d.edition||'?',t1:d.t1.rows,t2:d.t2.map,t3:d.t3.map,fire:d.fire,spill:d.spill,cw:d.cw,ied:d.ied,lpg:d.lpg};
