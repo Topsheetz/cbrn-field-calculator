@@ -1008,6 +1008,45 @@ Tables in FP-020 Annex B assume heat-acclimated, fully hydrated personnel; maxim
   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);return {status:'saved'};}
  window.claude={use:async n=>n==='downloads'?{save:o=>save(o.filename,o.data,o.mimeType||(/\.json$/i.test(o.filename)?'application/json':/\.xlsx$/i.test(o.filename)?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':/\.png$/i.test(o.filename)?'image/png':/\.csv$/i.test(o.filename)?'text/csv':'text/plain'))}:null};
  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+
+ /* ---------- Update check: starts at boot, gives up after 3 s, never blocks ---------- */
+ var APP_VER='1.4';
+ function verCmp(a,b){a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(var i=0;i<Math.max(a.length,b.length);i++){var x=a[i]||0,y=b[i]||0;if(x!==y)return x>y?1:-1;}return 0;}
+ function updBanner(v,notes){
+   if(document.getElementById('app-upd'))return;
+   var d=document.createElement('div');d.id='app-upd';
+   d.setAttribute('role','status');
+   d.style.cssText='position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;background:#2B4A33;color:#EAF2EC;font-size:14px;border-bottom:1px solid #4A6B52';
+   var t=document.createElement('div');
+   t.innerHTML='<b>Version '+String(v).replace(/[<>&]/g,'')+' is available.</b> You are on '+APP_VER+'.'+(notes?' '+String(notes).replace(/[<>&]/g,''):'')+'<br><span style="opacity:.8">Your saved sessions and dose register stay on this device.</span>';
+   var box=document.createElement('div');box.style.cssText='display:flex;gap:8px;flex:0 0 auto';
+   var go=document.createElement('button');go.type='button';go.textContent='Update now';
+   go.style.cssText='padding:8px 14px;border-radius:8px;border:0;background:#EAF2EC;color:#1C2A21;font-weight:600;cursor:pointer';
+   go.addEventListener('click',function(){
+     go.disabled=true;go.textContent='Updating\u2026';
+     var done=function(){location.reload();};
+     var jobs=[];
+     try{ if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations) jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));})); }catch(e){}
+     try{ if(window.caches) jobs.push(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x.indexOf('cbrn-calc-')===0;}).map(function(x){return caches.delete(x);}));})); }catch(e){}
+     Promise.all(jobs).catch(function(){}).then(done);
+     setTimeout(done,4000);
+   });
+   var later=document.createElement('button');later.type='button';later.textContent='Later';
+   later.style.cssText='padding:8px 12px;border-radius:8px;border:1px solid #EAF2EC;background:transparent;color:#EAF2EC;cursor:pointer';
+   later.addEventListener('click',function(){d.remove();});
+   box.appendChild(go);box.appendChild(later);d.appendChild(t);d.appendChild(box);
+   document.body.insertBefore(d,document.body.firstChild);
+ }
+ function updCheck(){
+   if(!/^https?:$/.test(location.protocol))return;
+   var ac=('AbortController' in window)?new AbortController():null;
+   var fin=false, give=setTimeout(function(){fin=true;if(ac)try{ac.abort();}catch(e){}},3000);
+   fetch('version.json?t='+Date.now(),ac?{cache:'no-store',signal:ac.signal}:{cache:'no-store'})
+     .then(function(r){return r.ok?r.json():null;})
+     .then(function(j){clearTimeout(give);if(fin||!j||!j.version)return;if(verCmp(j.version,APP_VER)>0)updBanner(j.version,j.notes||'');})
+     .catch(function(){clearTimeout(give);});
+ }
+ if(document.readyState==='complete')updCheck();else window.addEventListener('load',updCheck);
 })();
 </script>
 <script>

@@ -40,9 +40,19 @@ records; keep exports on approved systems.
 
 ## Updating the app
 
-Replace `index.html`, change `VERSION` at the top of `sw.js`
-(e.g. `cbrn-calc-1.4`), and push. Installed copies update the next time they
-are opened with a connection.
+Replace `index.html`, then bump all three version markers and push:
+
+1. `APP_VER` near the top of the first script block in `index.html`
+2. `VERSION` at the top of `sw.js` (e.g. `cbrn-calc-1.5`)
+3. `version` in `version.json` (plus `built` and a short `notes` line)
+
+Installed copies pick the new files up the next time they are opened with a
+connection. On start-up the app also asks `version.json` whether a newer
+version exists; if the server does not answer within 3 seconds it finishes
+starting on the version already installed and says nothing. When a newer
+version is found it shows a bar at the top with **Update now**, which clears
+this app's offline cache and reloads. Saved sessions and the dose register are
+untouched by an update.
 
 ## Files
 
