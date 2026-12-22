@@ -1,5 +1,5 @@
 {
-  "version": "1.4",
+  "version": "1.5",
   "built": "2026-12-21",
-  "notes": "Audit fixes: safer field reads, tidier storage, scoped offline cache."
+  "notes": "TEST ENTRY - verifying the update banner."
 }
