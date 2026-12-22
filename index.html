@@ -1011,6 +1011,7 @@ Tables in FP-020 Annex B assume heat-acclimated, fully hydrated personnel; maxim
 
  /* ---------- Update check: starts at boot, gives up after 3 s, never blocks ---------- */
  var APP_VER='1.4';
+ try{['lastTab','env','cschk','isoCond'].forEach(function(k){localStorage.removeItem('cbrncalc:'+k);});}catch(e){} /* keys older builds wrote and nothing reads */
  function verCmp(a,b){a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(var i=0;i<Math.max(a.length,b.length);i++){var x=a[i]||0,y=b[i]||0;if(x!==y)return x>y?1:-1;}return 0;}
  function updBanner(v,notes){
    if(document.getElementById('app-upd'))return;
